@@ -1,7 +1,7 @@
 {
   "name": "multimediamx",
   "productName": "MultimediaMX",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Reproductor multimedia libre y elegante: audio, video, listas M3U, ecualizador de 10 bandas y letras sincronizadas.",
   "author": {
     "name": "Santiago Miguel",
@@ -116,7 +116,8 @@
     "linux": {
       "target": [
         "AppImage",
-        "deb"
+        "deb",
+        "rpm"
       ],
       "category": "AudioVideo",
       "icon": "build/icons",
@@ -156,6 +157,13 @@
     },
     "appImage": {
       "artifactName": "${productName}-${version}-Linux-${arch}.${ext}"
+    },
+    "rpm": {
+      "depends": [
+        "nss",
+        "gtk3",
+        "alsa-lib"
+      ]
     }
   },
   "desktopName": "multimediamx.desktop"

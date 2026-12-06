@@ -296,6 +296,73 @@ public class MediaLibraryPlugin extends Plugin {
         });
     }
 
+    // ------------------------------------------------------------------ listas .m3u / .m3u8 (sin el selector del sistema, que en TV no se puede usar con el control)
+    private void walkPlaylists(File dir, int depth, JSArray out, java.util.HashSet<String> seen, int[] count) {
+        if (depth > 12 || count[0] >= 500) return;
+        String key;
+        try { key = dir.getCanonicalPath(); } catch (IOException e) { key = dir.getAbsolutePath(); }
+        if (!seen.add("d:" + key)) return;
+        File[] list = dir.listFiles();
+        if (list == null) return;
+        for (File f : list) {
+            String name = f.getName();
+            if (name.startsWith(".")) continue;
+            if (f.isDirectory()) {
+                if (depth == 0 && (name.equals("Android") || name.equals("LOST.DIR"))) continue;
+                walkPlaylists(f, depth + 1, out, seen, count);
+            } else {
+                String e = extension(name);
+                if (!e.equals("m3u") && !e.equals("m3u8")) continue;
+                addPlaylistFile(f, out, seen, count);
+            }
+            if (count[0] >= 500) return;
+        }
+    }
+
+    private void addPlaylistFile(File f, JSArray out, java.util.HashSet<String> seen, int[] count) {
+        if (!f.isFile() || !f.canRead() || f.length() > 32L * 1024 * 1024) return;
+        if (!seen.add("f:" + f.getAbsolutePath())) return;
+        JSObject o = new JSObject();
+        o.put("path", f.getAbsolutePath());
+        o.put("name", f.getName());
+        o.put("size", f.length());
+        o.put("modified", f.lastModified());
+        out.put(o);
+        count[0]++;
+    }
+
+    @SuppressWarnings("deprecation")
+    @PluginMethod
+    public void findPlaylists(PluginCall call) {
+        final JSArray paths = call.getArray("paths", new JSArray());
+        pool.execute(() -> {
+            JSArray items = new JSArray();
+            java.util.HashSet<String> seen = new java.util.HashSet<>();
+            int[] count = { 0 };
+            // 1) índice del sistema (rápido)
+            try (Cursor c = getContext().getContentResolver().query(
+                    MediaStore.Files.getContentUri("external"),
+                    new String[] { MediaStore.MediaColumns.DATA },
+                    MediaStore.MediaColumns.DATA + " LIKE ? OR " + MediaStore.MediaColumns.DATA + " LIKE ?",
+                    new String[] { "%.m3u", "%.m3u8" }, null)) {
+                while (c != null && c.moveToNext() && count[0] < 500) {
+                    String p = c.getString(0);
+                    if (p != null) addPlaylistFile(new File(p), items, seen, count);
+                }
+            } catch (Exception ignored) { }
+            // 2) recorrido de las unidades (memoria interna, microSD, USB)
+            try {
+                for (int i = 0; i < paths.length(); i++) {
+                    File root = new File(paths.getString(i));
+                    if (root.isDirectory()) walkPlaylists(root, 0, items, seen, count);
+                }
+            } catch (Exception ignored) { }
+            JSObject ret = new JSObject();
+            ret.put("items", items);
+            call.resolve(ret);
+        });
+    }
+
     // ------------------------------------------------------------------ dispositivo
     @PluginMethod
     public void deviceInfo(PluginCall call) {

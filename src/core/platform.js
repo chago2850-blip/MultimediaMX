@@ -26,6 +26,20 @@ function pickFiles(accept, multiple = true) {
   });
 }
 
+/** Convierte el contenido de un archivo .m3u en una lista; con path, las rutas relativas se resuelven desde su carpeta. */
+function playlistFromBytes(buf, fileName, path) {
+  let text = new TextDecoder('utf-8').decode(buf);
+  if (text.includes('\uFFFD')) text = new TextDecoder('latin1').decode(buf);
+  const parsed = parseM3U(text);
+  const dir = path ? path.replace(/[\\/][^\\/]*$/, '') : null;
+  const items = parsed.items.map((it) => {
+    let location = it.location.replace(/^file:\/\//i, '');
+    if (dir && !isUrl(location) && !location.startsWith('/')) location = `${dir}/${location.replace(/\\/g, '/').replace(/^\.\//, '')}`;
+    return { ...it, location, remote: isUrl(location), exists: isUrl(location) || location.startsWith('/') };
+  });
+  return { name: parsed.name || fileName.replace(/\.m3u8?$/i, ''), path, items };
+}
+
 function download(name, text) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: 'audio/x-mpegurl' }));
@@ -199,16 +213,25 @@ function web(cap) {
     async importPlaylists() {
       const files = await pickFiles('.m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl,audio/mpegurl');
       const out = [];
-      for (const f of files) {
-        const buf = new Uint8Array(await f.arrayBuffer());
-        let text = new TextDecoder('utf-8').decode(buf);
-        if (text.includes('�')) text = new TextDecoder('latin1').decode(buf);
-        const parsed = parseM3U(text);
-        out.push({ name: parsed.name || f.name.replace(/\.m3u8?$/i, ''), path: null, items: parsed.items.map((it) => ({ ...it, remote: isUrl(it.location), exists: isUrl(it.location) || it.location.startsWith('/') })) });
-      }
+      for (const f of files) out.push(playlistFromBytes(new Uint8Array(await f.arrayBuffer()), f.name, null));
       return out;
     },
-    async readPlaylistPath() { return null; },
+    /** Android: busca archivos .m3u / .m3u8 en el índice del sistema y en las unidades (sin abrir el selector del sistema). */
+    canBrowsePlaylists: native,
+    async findPlaylists() {
+      if (!native) return [];
+      const perm = await MediaLibrary.requestAccess().catch(() => null);
+      if (!perm || (perm.audio !== 'granted' && perm.video !== 'granted')) return { denied: true };
+      const vols = await this.listDrives().catch(() => []);
+      const r = await MediaLibrary.findPlaylists({ paths: vols.map((v) => v.path) }).catch(() => ({ items: [] }));
+      return (r.items || []).sort((a, b) => (b.modified || 0) - (a.modified || 0));
+    },
+    async readPlaylistPath(p) {
+      if (!native) return null;
+      const res = await fetch(await fileSrc(p));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return playlistFromBytes(new Uint8Array(await res.arrayBuffer()), baseName(p), p);
+    },
     async savePlaylist(name, items) {
       const text = writeM3U(name, items);
       const fname = `${(name || 'Lista').replace(/[\\/:*?"<>|]/g, '_')}.m3u8`;

@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { $, $$, esc, fmtTime, fmtTotal, toast, promptText, promptFields, confirmBox, contextMenu, openModal, VirtualList } from './dom.js';
 import { renderEq } from './eq.js';
 import { openM3UEditor } from './m3ueditor.js';
+import { isTV } from './tvnav.js';
 
 let vlist = null;
 // logos de canales que no cargan: se quitan (sin código en línea, por la política de seguridad)
@@ -503,6 +504,63 @@ function renderPlaylist(v) {
     }
     from = null;
   };
+}
+
+// ------------------------------------------------------------------ importar .m3u en Android / Android TV
+/**
+ * Explorador propio de listas .m3u: en los TV Box el selector de archivos del sistema
+ * no existe o no se puede manejar con el control remoto, y la app parecía trabada.
+ * Devuelve las listas leídas, o null si se cancela.
+ */
+export async function pickPlaylistFiles() {
+  let found = [];
+  const tv = isTV();
+  const choice = await openModal(`
+    <h3>${icon('import', 20)} ${t('importM3U')}</h3>
+    <p class="sub modal-hint">${t('m3uBrowseHint')}</p>
+    <div class="drive-list m3u-list"><p class="sub m3u-status">${t('m3uSearching')}</p></div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-a="url">${icon('globe', 16)}<span>${t('openUrl')}</span></button>
+      ${tv ? '' : `<button class="btn ghost" data-a="system">${icon('folder', 16)}<span>${t('m3uSystemPicker')}</span></button>`}
+      <button class="btn ghost" data-a="again">${icon('search', 16)}<span>${t('lyricsRetry')}</span></button>
+      <button class="btn ghost" data-a="no">${t('cancel')}</button>
+    </div>`,
+  (root, close) => {
+    root.querySelector('.modal-card').classList.add('wide');
+    const box = $('.m3u-list', root);
+    const load = async () => {
+      box.innerHTML = `<p class="sub m3u-status">${t('m3uSearching')}</p>`;
+      $('[data-a=no]', root)?.focus();
+      const r = await platform.findPlaylists().catch(() => []);
+      if (!root.classList.contains('show')) return;
+      if (r?.denied) { box.innerHTML = `<p class="sub m3u-status">${t('permissionDenied')}</p>`; return; }
+      found = r || [];
+      box.innerHTML = found.length ? found.map((f, k) => `
+        <button class="drive-row m3u-file" data-k="${k}"><span class="drive-ic">${icon('list', 20)}</span>
+          <span class="drive-txt"><strong class="ellip">${esc(f.name)}</strong><small class="ellip">${esc(f.path.replace(/\/[^/]*$/, ''))}</small></span>
+          <em class="badge">${f.modified ? new Date(f.modified).toLocaleDateString() : ''}</em></button>`).join('')
+        : `<p class="sub m3u-status">${t('m3uNone')}</p>`;
+      ($('.m3u-file', root) || $('[data-a=url]', root))?.focus({ preventScroll: true });
+    };
+    root.querySelector('.modal-card').onclick = (e) => {
+      const f = e.target.closest('.m3u-file');
+      if (f) { close({ file: found[+f.dataset.k] }); return; }
+      const a = e.target.closest('[data-a]')?.dataset.a;
+      if (a === 'again') load();
+      else if (a === 'no') close(null);
+      else if (a) close(a);
+    };
+    load();
+  });
+  if (!choice) return null;
+  if (choice === 'url') { openUrl(); return null; }
+  if (choice === 'system') return platform.importPlaylists();
+  try {
+    return [await platform.readPlaylistPath(choice.file.path)];
+  } catch {
+    toast(t('m3uReadError'), 3500);
+    return null;
+  }
 }
 
 // ------------------------------------------------------------------ abrir URL

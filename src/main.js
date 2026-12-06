@@ -239,7 +239,10 @@ export function playlistItemFromTrack(tr) {
 }
 
 export async function importPlaylists() {
-  const lists = await platform.importPlaylists();
+  // Android / Android TV: explorador propio (el selector del sistema traba la app con el control remoto)
+  const lists = platform.canBrowsePlaylists
+    ? await (await import('./ui/views.js')).pickPlaylistFiles()
+    : await platform.importPlaylists();
   let last = null;
   for (const l of lists || []) {
     const items = [];
@@ -404,11 +407,11 @@ function renderBarInner() {
     <button class="icon-btn sm ${S.stageOpen || pOn('lyrics') ? 'on' : ''}" data-a="lyrics" title="${t('lyrics')}">${icon('lyrics', 19)}</button>
     <button class="icon-btn sm ${pOn('queue')}" data-a="queue" title="${t('queue')}">${icon('queue', 19)}</button>
     <button class="icon-btn sm ${pOn('eq')}" data-a="eq" title="${t('equalizer')}">${icon('eq', 19)}</button>
+    ${hasSubs ? `<button class="icon-btn sm" data-a="fullscreen" title="${t('fullscreen')}">${icon('fullscreen', 18)}</button>` : ''}
     <div class="vol">
       <button class="icon-btn sm" data-a="mute" title="${t('mute')}">${icon(v === 0 ? 'mute' : v < 0.5 ? 'volumeLow' : 'volume', 19)}</button>
       <input type="range" min="0" max="1" step="0.01" value="${v}" id="vol" style="--p:${v * 100}%" aria-label="Volume" />
     </div>
-    ${hasSubs ? `<button class="icon-btn sm" data-a="fullscreen" title="${t('fullscreen')}">${icon('fullscreen', 18)}</button>` : ''}
     ${platform.name === 'desktop' ? `<button class="icon-btn sm" data-a="mini" title="${t('miniPlayer')}">${icon('mini', 18)}</button>` : ''}`;
   $('#vol').oninput = (e) => {
     const val = +e.target.value;

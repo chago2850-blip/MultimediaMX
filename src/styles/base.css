@@ -485,6 +485,9 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px;
 .drive-row:hover, .drive-row:focus-within { border-color: var(--accent); }
 .drive-row input { width: 18px; height: 18px; accent-color: var(--accent); }
 .drive-ic { color: var(--accent); display: grid; }
+.m3u-file { width: 100%; grid-template-columns: auto minmax(0, 1fr) auto; text-align: left; color: inherit; font: inherit; }
+.m3u-file:focus-visible, .tv .m3u-file:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.m3u-status { padding: 12px 4px; }
 .drive-txt { display: grid; min-width: 0; }
 .drive-txt small { color: var(--muted); font-size: 11.5px; }
 .badge { font-style: normal; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--active); color: var(--accent); }
