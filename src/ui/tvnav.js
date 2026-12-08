@@ -213,9 +213,24 @@ function showFsUi() {
   fsUiTimer = setTimeout(() => $('#app').classList.remove('fs-ui'), 3500);
 }
 
+// WebView antiguos: e.key no existe, viene como «Unidentified» o con nombres viejos; se usa el código de tecla
+const BY_CODE = { 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 13: 'Enter', 23: 'Enter', 66: 'Enter', 160: 'Enter',
+  27: 'Escape', 4: 'GoBack', 8: 'Backspace', 32: ' ', 179: 'MediaPlayPause', 85: 'MediaPlayPause', 126: 'MediaPlay', 127: 'MediaPause',
+  176: 'MediaTrackNext', 177: 'MediaTrackPrevious', 178: 'MediaStop', 87: 'MediaTrackNext', 88: 'MediaTrackPrevious', 86: 'MediaStop',
+  227: 'MediaFastForward', 228: 'MediaRewind', 90: 'MediaFastForward', 89: 'MediaRewind' };
+const OLD_NAMES = { Up: 'ArrowUp', Down: 'ArrowDown', Left: 'ArrowLeft', Right: 'ArrowRight', Esc: 'Escape', Accept: 'Enter', Select: 'Enter', MediaNextTrack: 'MediaTrackNext', MediaPreviousTrack: 'MediaTrackPrevious' };
+export function keyOf(e) {
+  const k = e.key;
+  if (k && k !== 'Unidentified' && k !== 'Process') return OLD_NAMES[k] || k;
+  const c = e.keyCode || e.which;
+  // en un campo de texto las letras se dejan pasar: solo se traducen teclas de navegación
+  if (e.target?.matches?.('input, textarea') && ![37, 38, 39, 40, 13, 27, 4].includes(c)) return k || '';
+  return BY_CODE[c] || k || '';
+}
+
 function onKey(e) {
   if (!enabled) return;
-  const key = e.key;
+  const key = keyOf(e);
   const a = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
 
   // teclas multimedia del control remoto

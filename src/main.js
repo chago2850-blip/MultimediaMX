@@ -588,7 +588,7 @@ function initKeys() {
       if (e.key === 'Escape' && e.target.id === 'search') { e.target.value = ''; S.query = ''; refreshView(); e.target.blur(); }
       return;
     }
-    const k = e.key.toLowerCase();
+    const k = (e.key || '').toLowerCase();
     if (k === ' ') { e.preventDefault(); player.toggle(); }
     else if (e.key === 'ArrowRight') player.seek(player.currentTime + (e.shiftKey ? 30 : 5));
     else if (e.key === 'ArrowLeft') player.seek(player.currentTime - (e.shiftKey ? 30 : 5));
