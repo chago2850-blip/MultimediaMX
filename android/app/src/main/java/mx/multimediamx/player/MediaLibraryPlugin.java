@@ -378,6 +378,15 @@ public class MediaLibraryPlugin extends Plugin {
         r.put("tvBuild", tvBuild);
         r.put("sdk", Build.VERSION.SDK_INT);
         r.put("model", Build.MANUFACTURER + " " + Build.MODEL);
+        // equipos modestos (TV Box con S905L3, 1–2 GB): la interfaz usa el modo ligero
+        android.app.ActivityManager am = (android.app.ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
+        if (am != null) {
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            r.put("ramMB", mi.totalMem / (1024 * 1024));
+            r.put("lowRam", am.isLowRamDevice() || mi.totalMem < 2600L * 1024 * 1024);
+        }
+        r.put("cores", Runtime.getRuntime().availableProcessors());
         call.resolve(r);
     }
 

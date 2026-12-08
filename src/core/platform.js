@@ -163,7 +163,7 @@ function web(cap) {
   };
 
   const fromFiles = (files) => files.map((f) => {
-    const id = `mem:${crypto.randomUUID()}`;
+    const id = `mem:${crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)}`;
     blobs.set(id, f);
     return { src: id, name: f.name, ephemeral: true };
   });

@@ -863,6 +863,9 @@ async function boot() {
   // modo TV (Android TV / Google TV o activado en Ajustes)
   const info = platform.deviceInfo ? await platform.deviceInfo().catch(() => ({})) : {};
   S.device = info;
+  // modo ligero: sin desenfoques ni animaciones en equipos con poca memoria o WebView antiguo
+  const oldWebView = !(window.CSS && CSS.supports('aspect-ratio', '1'));
+  if (info.lowRam || oldWebView || (navigator.deviceMemory && navigator.deviceMemory <= 2)) document.documentElement.classList.add('lite');
   if (applyTvMode(info) && S.settings.skin === 'estudio' && !settings) setSkin('aurora');
   if (platform.name === 'android') {
     import('@capacitor/app').then(({ App }) => App.addListener('backButton', () => goBack())).catch(() => {});

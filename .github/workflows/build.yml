@@ -157,4 +157,5 @@ jobs:
 
             **macOS:** la app no está firmada por Apple. La primera vez, haz clic derecho sobre MultimediaMX → «Abrir», o ejecuta `xattr -cr /Applications/MultimediaMX.app`.
             **Android:** permite la instalación desde «orígenes desconocidos».
+            **TV Box económicos (S905L3, H96Max…):** funciona también con WebView antiguos y activa un modo ligero automático en equipos con poca memoria.
             **Android TV / Google TV:** instala el APK con una app como «Downloader» o «Send Files to TV». Se navega con las flechas del control, OK para elegir y Atrás para regresar. Ambas versiones pueden instalarse a la vez.
